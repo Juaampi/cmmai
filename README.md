@@ -19,18 +19,13 @@ El `.env.example` documenta esas cuatro variables para desarrollo local. Copialo
 
 ## Deploy
 
-`netlify.toml` configura el plugin oficial de Next para Netlify. El comando de build sincroniza el esquema de Prisma en Neon, inserta los dos cursos iniciales si todavía no existen y compila el sitio. El seed no sobrescribe precios que ya hayan sido cambiados en la base.
+`netlify.toml` configura el plugin oficial de Next para Netlify. El comando de build sincroniza el esquema de Prisma en Neon, inserta el curso de Manipulación de Alimentos si todavía no existe y compila el sitio. El seed no sobrescribe precios que ya hayan sido cambiados en la base.
 
 Una vez cargadas las cuatro variables en Netlify, vinculá el repositorio desde Netlify y ejecutá el deploy. La aplicación debe compilar con Node.js 20.9 o superior.
 
 ## Cursos de prueba
 
-El seed crea:
-
-- Manipulación segura de alimentos — $39.900 ARS.
-- Inocuidad y buenas prácticas — $44.900 ARS.
-
-El catálogo guarda nombre, slug, descripción corta, precio, moneda, estado de publicación, destacado, orden y una ruta local para el contenido. Se puede editar el precio mediante Prisma Studio o la consola de Neon.
+El catálogo publica únicamente el Carnet de Manipulación de Alimentos. El precio inicial del seed es $39.900 ARS; una vez creado, se puede editar mediante Prisma Studio o la consola de Neon y el seed no lo sobrescribe. El catálogo guarda nombre, slug, descripción corta, precio, moneda, estado de publicación, destacado, orden y una ruta local para el contenido. Si existe el antiguo curso de prueba `inocuidad-bpm`, el seed lo oculta del catálogo.
 
 ## Estado del campus
 

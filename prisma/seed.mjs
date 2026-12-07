@@ -1,8 +1,7 @@
 import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
-const courses = [
-  {
+const course = {
     slug: 'manipulacion-alimentos',
     name: 'Manipulación segura de alimentos',
     shortDescription: 'Capacitación online con material, foro de consultas y evaluación.',
@@ -12,25 +11,13 @@ const courses = [
     isFeatured: true,
     sortOrder: 1,
     contentPath: '/campus/manipulacion-alimentos',
-  },
-  {
-    slug: 'inocuidad-bpm',
-    name: 'Inocuidad y buenas prácticas',
-    shortDescription: 'Curso de prueba para conocer la experiencia de capacitación CMA.',
-    price: 44900,
-    currency: 'ARS',
-    isPublished: true,
-    isFeatured: false,
-    sortOrder: 2,
-    contentPath: '/campus/inocuidad-bpm',
-  },
-]
+}
 
 try {
-  for (const course of courses) {
-    await prisma.course.upsert({ where: { slug: course.slug }, create: course, update: {} })
-  }
-  console.info(`CMA: ${courses.length} cursos de prueba listos.`)
+  await prisma.course.upsert({ where: { slug: course.slug }, create: course, update: {} })
+  // Oculta el producto secundario del catálogo anterior, si ya existe en la base.
+  await prisma.course.updateMany({ where: { slug: 'inocuidad-bpm' }, data: { isPublished: false } })
+  console.info('CMA: curso de Manipulación de Alimentos listo.')
 } finally {
   await prisma.$disconnect()
 }

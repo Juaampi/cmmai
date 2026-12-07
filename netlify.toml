@@ -1,0 +1,6 @@
+[build]
+  command = "npm run db:push && npm run db:seed && npm run build"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

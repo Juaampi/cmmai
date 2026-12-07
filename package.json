@@ -1,0 +1,9 @@
+{
+  "name": "cma-nutricion-alimentos",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "postinstall": "prisma generate", "dev": "next dev", "prebuild": "prisma generate", "build": "next build", "db:push": "prisma db push", "db:seed": "node prisma/seed.mjs", "db:studio": "prisma studio" },
+  "dependencies": { "@netlify/plugin-nextjs": "^5.15.10", "@prisma/client": "^6.16.2", "next": "16.2.4", "react": "19.2.4", "react-dom": "19.2.4", "lucide-react": "^1.14.0" },
+  "devDependencies": { "@tailwindcss/postcss": "^4", "@types/node": "^20", "@types/react": "^19", "@types/react-dom": "^19", "prisma": "^6.16.2", "tailwindcss": "^4", "typescript": "^5" },
+  "engines": { "node": ">=20.9 <25" }
+}

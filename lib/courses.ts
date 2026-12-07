@@ -1,7 +1,7 @@
 import { getPrisma } from '@/lib/prisma'
 
 export const sampleCourses = [
-  { id: 'manipulacion-alimentos', slug: 'manipulacion-alimentos', name: 'Manipulación segura de alimentos', shortDescription: 'Capacitación online con material, foro de consultas y evaluación.', price: 39900, currency: 'ARS', isPublished: true, isFeatured: true, sortOrder: 1, contentPath: '/campus/manipulacion-alimentos' },
+  { id: 'manipulacion-alimentos', slug: 'manipulacion-alimentos', name: 'Manipulación segura de alimentos', shortDescription: 'Capacitación online con material, foro de consultas y evaluación.', price: 29900, currency: 'ARS', isPublished: true, isFeatured: true, sortOrder: 1, contentPath: '/campus/manipulacion-alimentos' },
 ]
 
 export async function getPublishedCourses() {
@@ -10,7 +10,7 @@ export async function getPublishedCourses() {
     const courses = await getPrisma().course.findMany({ where: { isPublished: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] })
     return { courses, usingSamples: false }
   } catch (error) {
-    console.error('[cma courses] could not load catalog from Neon', error)
+    console.error('[cm courses] could not load catalog from Neon', error)
     return { courses: sampleCourses, usingSamples: true }
   }
 }

@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        items: [{ id: course.id, title: `Curso CMA · ${course.name}`, quantity: 1, currency_id: course.currency, unit_price: course.price }],
+        items: [{ id: course.id, title: `Curso CM · ${course.name}`, quantity: 1, currency_id: course.currency, unit_price: course.price }],
         back_urls: { success: `${siteUrl}/pago?status=success`, pending: `${siteUrl}/pago?status=pending`, failure: `${siteUrl}/pago?status=failure` },
         auto_return: 'approved',
         metadata: { course_id: course.id, course_slug: course.slug },

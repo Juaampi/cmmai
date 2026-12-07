@@ -39,6 +39,6 @@ export function CourseCatalog() {
       <ul className="muted"><li>Modalidad asincrónica</li><li>Evaluación online</li><li>Campus personal</li></ul>
       <BuyButton courseId={course.slug}/>
     </article>) : null}
-    <article className="card"><div className="icon">↗</div><h3>¿Capacitás a un equipo?</h3><p>Coordinemos una propuesta para tu comercio o empresa. Factura A disponible.</p><a className="btn light" style={{marginTop:18}} href="https://wa.me/5492235979659?text=Hola%2C%20quisiera%20solicitar%20un%20presupuesto%20para%20capacitar%20a%20mi%20equipo">Solicitar presupuesto</a></article>
+    <article className="card"><div className="icon">↗</div><h3>¿Capacitás a un equipo?</h3><p>Coordinemos una propuesta de capacitación para tu comercio o empresa. Factura C disponible.</p><a className="btn light" style={{marginTop:18}} href="https://wa.me/5492235979659?text=Hola%2C%20quisiera%20solicitar%20un%20presupuesto%20para%20capacitar%20a%20mi%20equipo">Solicitar presupuesto</a></article>
   </div>
 }

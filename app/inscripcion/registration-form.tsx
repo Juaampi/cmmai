@@ -56,7 +56,7 @@ export function RegistrationForm({ enrollmentId, returnToExam = true }: { enroll
       if (!response.ok) setError(data.message || 'No se pudieron guardar los datos.')
       else {
         setSaved(true)
-        window.setTimeout(() => window.location.assign('/campus' + (returnToExam ? '#mod-7' : '')), 900)
+        window.setTimeout(() => window.location.assign('/campus' + (returnToExam ? '#mod-8' : '')), 900)
       }
     } catch {
       setError('No hubo conexión. Revisá tu conexión e intentá de nuevo.')
@@ -67,7 +67,7 @@ export function RegistrationForm({ enrollmentId, returnToExam = true }: { enroll
   if (loading) return <p className="registration-note" role="status">Cargando tus datos…</p>
   if (loadError) return <div className="registration-error" role="alert">{loadError} <button className="textlink" onClick={() => window.location.reload()}>Reintentar</button></div>
   if (!profile) return null
-  if (saved) return <div className="registration-success"><h2>Datos guardados</h2><p>Tu inscripción quedó actualizada. Te estamos llevando al campus.</p><a className="btn dark" href={'/campus' + (returnToExam ? '#mod-7' : '')}>Continuar</a></div>
+  if (saved) return <div className="registration-success"><h2>Datos guardados</h2><p>Tu inscripción quedó actualizada. Te estamos llevando al campus.</p><a className="btn dark" href={'/campus' + (returnToExam ? '#mod-8' : '')}>Continuar</a></div>
 
   return <form onSubmit={submit} className="registration-form">
     <label>Email de la compra<input required type="email" name="email" autoComplete="email" value={profile.email} readOnly/></label>

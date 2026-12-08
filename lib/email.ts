@@ -34,6 +34,16 @@ export async function sendExistingAccountNotice(email: string) {
   })
 }
 
+export async function sendTestEmail(email: string) {
+  await mailTransport().sendMail({
+    from: process.env.MAIL_FROM,
+    to: email,
+    subject: 'Prueba de correo · CM Nutrición y Alimentos',
+    text: 'Este es un correo de prueba del sistema de CM Nutrición y Alimentos. No se inició ninguna compra.',
+    html: '<p>Este es un correo de prueba del sistema de CM Nutrición y Alimentos.</p><p>No se inició ninguna compra.</p>',
+  })
+}
+
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] || char)
 }

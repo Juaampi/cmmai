@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 type Enrollment = {
   id: string; email: string; courseName: string; amount: number; currency: string
@@ -24,6 +24,9 @@ export function AdminDashboard() {
   const [rows, setRows] = useState<Enrollment[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [testEmail, setTestEmail] = useState('juanp.garcia1993@gmail.com')
+  const [testEmailBusy, setTestEmailBusy] = useState(false)
+  const [testEmailMessage, setTestEmailMessage] = useState('')
 
   async function load() {
     const response = await fetch('/api/admin/enrollments', { cache: 'no-store' })
@@ -64,6 +67,20 @@ export function AdminDashboard() {
     if (!data.emailSent) setError('El correo no se pudo enviar. Revisá la configuración SMTP en Netlify.')
   }
 
+  async function sendTestEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setTestEmailBusy(true)
+    setTestEmailMessage('')
+    const response = await fetch('/api/admin/test-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: testEmail }),
+    }).catch(() => null)
+    const data = await response?.json().catch(() => ({}))
+    setTestEmailMessage(response?.ok ? data.message : data?.message || 'No hubo conexión con el servidor.')
+    setTestEmailBusy(false)
+  }
+
   async function logout() {
     await fetch('/api/admin/logout', { method: 'POST' })
     window.location.assign('/admin')
@@ -72,6 +89,7 @@ export function AdminDashboard() {
   return <>
     <header className="admin-header"><div><span className="eyebrow">CM · administración</span><h1>Alumnos e inscripciones</h1><p>Revisá pagos, datos y estado de seguimiento.</p></div><button className="btn light" onClick={logout}>Cerrar sesión</button></header>
     <section className="admin-summary"><b>{rows.length}</b><span>inscripciones registradas</span><button className="btn light" onClick={() => load().catch(cause => setError(cause.message))}>Actualizar</button></section>
+    <form className="admin-test-email" onSubmit={sendTestEmail}><div><b>Probar envío de correo</b><small>Envía un mensaje directamente desde SMTP, sin crear una compra. En el plan gratuito de Cloudflare, el destinatario debe estar verificado.</small></div><label htmlFor="admin-test-email-to">Destinatario</label><input id="admin-test-email-to" type="email" required value={testEmail} onChange={event => setTestEmail(event.target.value)}/><button className="btn dark" disabled={testEmailBusy}>{testEmailBusy ? 'Enviando…' : 'Enviar prueba'}</button>{testEmailMessage ? <p role="status" className="admin-test-email-message">{testEmailMessage}</p> : null}</form>
     {error ? <p className="admin-error" role="alert">{error}</p> : null}
     {loading ? <p>Cargando inscripciones…</p> : rows.length === 0 ? <div className="admin-empty">Todavía no hay compras. Cuando una persona ingrese su email y comience el pago, su inscripción aparecerá acá.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Alumno / contacto</th><th>Curso</th><th>Pago</th><th>Seguimiento</th><th>Inscripción</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}>
       <td><b>{row.fullName || 'Inscripción sin completar'}</b><a href={`mailto:${row.email}`}>{row.email}</a>{row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : null}{row.dni ? <small>DNI {row.dni}{row.cuit ? ` · CUIT/CUIL ${row.cuit}` : ''}</small> : null}{row.address ? <small>{row.address}</small> : null}{row.occupation || row.workplace ? <small>{[row.occupation, row.workplace].filter(Boolean).join(' · ')}</small> : null}{row.dniPdfName ? <a href={`/api/admin/enrollments/${row.id}/documents/dni`}>Descargar DNI PDF</a> : null}{row.photoJpgName ? <a href={`/api/admin/enrollments/${row.id}/documents/photo`}>Descargar foto JPG</a> : null}</td>

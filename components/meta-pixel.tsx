@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 
-const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID
+const pixelId = '2360216151497472'
 const shouldTrackPage = (path: string | null) => Boolean(path && path !== '/pago' && !path.startsWith('/campus') && !path.startsWith('/admin') && !path.startsWith('/inscripcion'))
 
 type PixelWindow = Window & { fbq?: (...args: unknown[]) => void }

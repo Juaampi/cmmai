@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPrisma } from '@/lib/prisma'
 import { provisionPaidEnrollment } from '@/lib/student-provisioning'
-import { sendMetaPurchaseEvent } from '@/lib/meta-conversions'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     const paymentStatus = String(payment.status || 'pending')
-    const updatedEnrollment = await getPrisma().enrollment.update({
+    await getPrisma().enrollment.update({
       where: { id: enrollment.id },
       data: {
         paymentId: String(payment.id),
@@ -47,7 +46,6 @@ export async function POST(request: Request) {
     })
     if (paymentStatus === 'approved') {
       await provisionPaidEnrollment(enrollment.id)
-      await sendMetaPurchaseEvent(updatedEnrollment)
     }
     return NextResponse.json({ received: true })
   } catch (error) {

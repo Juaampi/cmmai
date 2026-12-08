@@ -37,6 +37,6 @@ El botón de compra pide email antes de abrir Mercado Pago y crea una inscripci�
 
 El campus permite el ingreso de alumnos con una compra aprobada. Después del primer acceso, deben completar sus datos personales y subir DNI y foto para ingresar al curso; pueden revisar o corregir los datos antes de rendir. Los archivos DNI y foto se guardan en Neon y solo se descargan desde el panel privado. Los avances, foro y emisión del certificado/carnet todavía requieren gestión administrativa.
 
-## Meta Pixel y Conversiones API
+## Meta Pixel
 
-Configurar `NEXT_PUBLIC_META_PIXEL_ID` con el ID del Pixel y `META_CAPI_ACCESS_TOKEN` con el token privado de Conversiones API en Netlify. El evento `Purchase` se envía cuando Mercado Pago confirma el pago; el Pixel registra las vistas de páginas excepto `/pago`, cuya URL de retorno puede incluir el token de activación de un solo uso. `META_TEST_EVENT_CODE` es opcional y se usa solo mientras se verifican eventos en Events Manager.
+El Pixel registra vistas de páginas públicas con el ID `2360216151497472`. No requiere variables de entorno. No se implementó por ahora la API de Conversiones.

@@ -25,3 +25,65 @@ model Course {
   @@index([isPublished, sortOrder])
   @@map("cma_courses")
 }
+
+model Enrollment {
+  id                String   @id @default(cuid())
+  email             String
+  courseId          String
+  courseName        String
+  amount            Int
+  currency          String   @default("ARS")
+  paymentStatus     String   @default("pending")
+  trackingStatus    String   @default("awaiting_payment")
+  credentialsEmailStatus String @default("not_sent")
+  credentialsSentAt DateTime?
+  activationTokenHash String?
+  activationTokenExpiresAt DateTime?
+  activationTokenUsedAt DateTime?
+  carnetUrl         String?
+  examScore         Int?
+  examSubmittedAt   DateTime?
+  examPassedAt      DateTime?
+  paymentId         String?  @unique
+  preferenceId      String?
+  fullName          String?
+  dni               String?
+  cuit              String?
+  phone             String?
+  address           String?
+  occupation        String?
+  workplace         String?
+  dniPdf            Bytes?
+  dniPdfName        String?
+  photoJpg          Bytes?
+  photoJpgName      String?
+  studentId         String?
+  student           Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  paidAt            DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([email, createdAt])
+  @@index([paymentStatus, createdAt])
+  @@index([trackingStatus, createdAt])
+  @@map("cm_enrollments")
+}
+
+model Student {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  passwordIssuedAt DateTime?
+  fullName     String?
+  dni          String?
+  cuit         String?
+  phone        String?
+  address      String?
+  occupation   String?
+  workplace    String?
+  enrollments  Enrollment[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("cm_students")
+}

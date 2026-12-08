@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 
 const manualUrl = 'https://www.argentina.gob.ar/sites/default/files/anmat_manual_manipuladores_de_alimentos_version_2024.pdf'
@@ -14,50 +14,126 @@ const modules = [
   { title: 'Nutrición', description: 'Una introducción a la relación entre alimentación, nutrientes y salud.' },
 ]
 const questions = [
-  { q: '¿Cuál es una práctica segura antes de manipular alimentos?', options: ['Lavarse correctamente las manos', 'Usar el mismo utensilio para todo', 'Dejar alimentos perecederos a temperatura ambiente'], answer: 0 },
-  { q: '¿Qué se debe hacer para evitar contaminación cruzada?', options: ['Separar alimentos crudos de los listos para consumir', 'Enjuagar juntos todos los alimentos', 'Guardar todo en un mismo recipiente'], answer: 0 },
-  { q: '¿Cuál es la forma correcta de descongelar alimentos?', options: ['En refrigeración', 'Al sol', 'Sobre la mesada durante toda la noche'], answer: 0 },
-  { q: '¿Qué ayuda a conservar la inocuidad?', options: ['Mantener la limpieza y el orden', 'Probar con el dedo cada preparación', 'Usar paños sucios para secar'], answer: 0 },
-  { q: '¿Qué conviene hacer al recibir materias primas?', options: ['Revisar estado, temperatura e integridad', 'Dejarlas sin identificar', 'Mezclarlas con productos listos'], answer: 0 },
+  'Los alimentos deben cumplir con la legislación alimentaria vigente para poder ser comercializados.',
+  'El concepto de alimento seguro contempla sólo la ausencia de contaminantes.',
+  'La seguridad alimentaria contempla únicamente que los alimentos sean inocuos, sin considerar su disponibilidad y acceso.',
+  'Los peligros alimentarios pueden ser físicos, químicos o biológicos y representar un riesgo para la salud de quienes lo consumen.',
+  'Si se observa crecimiento de hongos en la superficie de un alimento, es suficiente con retirar la parte afectada para consumir el resto.',
+  'Un alimento que ha sufrido deterioro en sus características organolépticas debido a causas físicas, químicas o biológicas se considera un alimento alterado.',
+  'El rol del manipulador de alimentos se limita exclusivamente a las personas que cocinan.',
+  'El uso de guantes reemplaza la necesidad de realizar un correcto lavado de manos durante la manipulación de alimentos.',
+  'Los productos de limpieza y desinfección pueden almacenarse junto con los alimentos siempre que estén correctamente cerrados.',
+  'Para lograr una correcta desinfección es importante respetar la concentración y el tiempo de contacto indicado por el fabricante.',
+  'La presencia de insectos y roedores en los establecimientos alimentarios puede representar un riesgo de contaminación de los alimentos.',
+  'La contaminación cruzada indirecta puede producirse cuando se utilizan utensilios o superficies contaminadas con alimentos crudos y luego se ponen en contacto con alimentos listos para consumir.',
+  'Dejar los alimentos cocidos a temperatura ambiente durante más de dos horas antes de refrigerarlos es una práctica segura de enfriamiento.',
+  'Las temperaturas comprendidas entre 5 °C y 60 °C se conocen como zona de peligro, ya que favorecen el crecimiento de muchos microorganismos.',
+  'Los factores que desfavorecen el crecimiento de microorganismos en los alimentos son: nutrientes, disponibilidad de agua, temperatura, oxígeno y tiempo. En tanto que, los factores que favorecen son: sal, azúcar y acidez.',
+  'Las enfermedades transmitidas por alimentos pueden afectar a cualquier persona, pero los niños, adultos mayores, embarazadas y personas con enfermedades preexistentes presentan mayor riesgo.',
+  'La aplicación de las cinco claves para la inocuidad de los alimentos contribuye a prevenir enfermedades transmitidas por alimentos.',
+  'Un alimento envasado que presenta su envase hinchado, dañado o alterado puede comercializarse si todavía no alcanzó su fecha de vencimiento.',
+  'Los alimentos que contienen ingredientes alergénicos deben identificarse correctamente para evitar reacciones adversas en personas sensibles.',
+  'Utilizar los mismos utensilios para preparar alimentos con y sin alérgenos no representa un riesgo si se retiran los restos visibles.',
 ]
+type StudentEnrollment = { id: string; courseName: string; trackingStatus: string; carnetUrl: string | null; profileComplete: boolean; examScore: number | null; examPassedAt: string | null }
 
 export default function Campus() {
   const [registered, setRegistered] = useState(false)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [loginError, setLoginError] = useState('')
   const [score, setScore] = useState<number | null>(null)
+  const [examPassed, setExamPassed] = useState(false)
+  const [examMessage, setExamMessage] = useState('')
+  const [examBusy, setExamBusy] = useState(false)
+  const [accountName, setAccountName] = useState('')
+  const [isDemo, setIsDemo] = useState(false)
+  const [loginBusy, setLoginBusy] = useState(false)
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([])
+  const [emailNotice, setEmailNotice] = useState('')
 
-  function register(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setRegistered(true) }
-  function login(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const emailStatus = new URLSearchParams(window.location.search).get('access_email')
+    if (emailStatus === 'sent') setEmailNotice('Te enviamos las credenciales de acceso a tu email.')
+    if (emailStatus === 'not_sent') setEmailNotice('Tu sesión ya está iniciada, pero no pudimos enviar las credenciales por email. Escribinos por WhatsApp para ayudarte.')
+    const refreshSession = () => fetch('/api/campus/session', { cache: 'no-store' }).then(response => response.json()).then(data => {
+      if (data.authenticated) {
+        const currentEnrollments: StudentEnrollment[] = data.enrollments || []
+        const latestAttempt = currentEnrollments.find(enrollment => enrollment.examScore !== null)
+        setRegistered(true); setIsDemo(false); setAccountName(data.student.fullName || data.student.email); setEnrollments(currentEnrollments)
+        setExamPassed(currentEnrollments.some(enrollment => enrollment.examPassedAt))
+        setScore(latestAttempt?.examScore ?? null)
+        if (latestAttempt) setExamMessage(latestAttempt.examPassedAt ? 'Tu aprobación quedó guardada.' : `Tu último intento fue de ${latestAttempt.examScore}/20. Podés volver a rendir.`)
+      }
+    }).catch(() => undefined)
+    refreshSession()
+    const timer = window.setInterval(refreshSession, 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  function register(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setIsDemo(true); setRegistered(true) }
+  async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    if (data.get('username') === 'test' && data.get('password') === 'test') { setRegistered(true); setLoginError('') }
-    else setLoginError('Para entrar a la demo, usá usuario test y contraseña test.')
+    if (data.get('username') === 'test' && data.get('password') === 'test') { setIsDemo(true); setRegistered(true); setLoginError('') }
+    else {
+      setLoginBusy(true)
+      const response = await fetch('/api/campus/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: data.get('username'), password: data.get('password') }) }).catch(() => null)
+      const result = await response?.json().catch(() => ({}))
+      if (!response?.ok) setLoginError(result?.message || 'No se pudo iniciar sesión.')
+      else {
+        const currentEnrollments: StudentEnrollment[] = result.enrollments || []
+        const latestAttempt = currentEnrollments.find(enrollment => enrollment.examScore !== null)
+        setIsDemo(false); setRegistered(true); setAccountName(result.fullName || data.get('username') as string); setEnrollments(currentEnrollments)
+        setExamPassed(currentEnrollments.some(enrollment => enrollment.examPassedAt)); setScore(latestAttempt?.examScore ?? null)
+        if (latestAttempt) setExamMessage(latestAttempt.examPassedAt ? 'Tu aprobación quedó guardada.' : `Tu último intento fue de ${latestAttempt.examScore}/20. Podés volver a rendir.`)
+        setLoginError('')
+      }
+      setLoginBusy(false)
+    }
   }
-  function grade(event: FormEvent<HTMLFormElement>) {
+  async function logout() { await fetch('/api/campus/logout', { method: 'POST' }).catch(() => undefined); setRegistered(false); setIsDemo(false); setAccountName(''); setEnrollments([]); setExamPassed(false); setScore(null); setMode('login') }
+  async function grade(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setExamBusy(true)
+    setExamMessage('')
     const data = new FormData(event.currentTarget)
-    setScore(questions.reduce((total, item, index) => total + (Number(data.get(`q${index}`)) === item.answer ? 1 : 0), 0))
+    const answers = questions.map((_, index) => data.get(`q${index}`))
+    const enrollment = enrollments.find(item => item.profileComplete)
+    try {
+      const response = await fetch('/api/campus/exam', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers, demo: isDemo, enrollmentId: enrollment?.id }) })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) { setExamMessage(result.message || 'No se pudo corregir la evaluación.'); setExamBusy(false); return }
+      setScore(result.score)
+      setExamPassed(Boolean(result.passed))
+      setExamMessage(isDemo ? 'Resultado de muestra: esta cuenta demo no guarda notas ni habilita el carnet.' : result.passed ? '¡Aprobaste! Maira verá el resultado y podrá cargar tu carnet cuando corresponda.' : 'Todavía no llegaste a los 12 puntos. Podés revisar el material y volver a intentarlo.')
+      if (!isDemo && enrollment) setEnrollments(current => current.map(item => item.id === enrollment.id ? { ...item, examScore: result.score, examPassedAt: result.passed ? result.examPassedAt || new Date().toISOString() : null, trackingStatus: result.passed ? 'exam_passed' : item.trackingStatus } : item))
+    } catch {
+      setExamMessage('No hubo conexión. Revisá tu conexión e intentá de nuevo.')
+    }
+    setExamBusy(false)
   }
 
   return <>
-    <div className="topline">CAMPUS DE PRUEBA · La compra, la cuenta, los avances y los archivos son simulados.</div>
+    <div className="topline">{accountName ? `Hola, ${accountName} · El avance del curso todavía no se guarda.` : 'CAMPUS CM · También podés recorrer la demo con usuario test y contraseña test.'}</div>
     <div className="wrap"><header className="nav"><Link className="brand" href="/">CM<small>NUTRICIÓN Y ALIMENTOS</small></Link><Link className="btn light" href="/">Volver al sitio</Link></header></div>
     <main className="wrap section">
-      {!registered ? mode === 'login' ? <div className="loginbox" style={{maxWidth:620}}><span className="eyebrow">Acceso de prueba</span><h1 style={{fontFamily:'Manrope'}}>Entrá al campus CM</h1><p className="muted">La cuenta simula una compra aprobada para que puedas recorrer los módulos. No se realiza ningún pago.</p><div className="demo-credentials"><b>Usuario:</b> test <span>·</span> <b>Contraseña:</b> test</div><form onSubmit={login} className="demo-login"><label>Usuario o email<input name="username" autoComplete="username" defaultValue="test" required/></label><label>Contraseña<input name="password" type="password" autoComplete="current-password" defaultValue="test" required/></label><button className="btn dark">Entrar al campus de prueba</button>{loginError ? <p role="alert" className="login-error">{loginError}</p> : null}</form><button className="textlink register-toggle" onClick={() => setMode('register')}>Ver el formulario de inscripción de prueba</button></div>
+      {!registered ? mode === 'login' ? <div className="loginbox" style={{maxWidth:620}}><span className="eyebrow">Acceso al campus</span><h1 style={{fontFamily:'Manrope'}}>Entrá al campus CM</h1><p className="muted">Si ya compraste, ingresá con el email de tu compra y la contraseña que creaste al completar la inscripción.</p><div className="demo-credentials"><b>Cuenta demo:</b> test <span>·</span> <b>Contraseña:</b> test</div><form onSubmit={login} className="demo-login"><label>Email o usuario<input name="username" autoComplete="username" defaultValue="test" required/></label><label>Contraseña<input name="password" type="password" autoComplete="current-password" defaultValue="test" required/></label><button className="btn dark" disabled={loginBusy}>{loginBusy ? 'Ingresando…' : 'Entrar al campus'}</button>{loginError ? <p role="alert" className="login-error">{loginError}</p> : null}</form><button className="textlink register-toggle" onClick={() => setMode('register')}>Ver el formulario de inscripción de prueba</button></div>
         : <div className="loginbox" style={{maxWidth:760}}><span className="eyebrow">Inscripción de demostración</span><h1 style={{fontFamily:'Manrope'}}>Datos de inscripción</h1><p className="muted">Este formulario ilustra el paso posterior al pago. No guarda ni envía información personal ni archivos.</p><form onSubmit={register} className="formgrid"><label>Nombre completo<input required name="name" autoComplete="name"/></label><label>DNI<input required name="dni" inputMode="numeric"/></label><label>CUIT / CUIL<input required name="cuit"/></label><label>Email<input required type="email" name="email" autoComplete="email"/></label><label>Teléfono<input required type="tel" name="phone"/></label><label>Domicilio completo<input required name="address" autoComplete="street-address"/></label><label>Ocupación o puesto<input required name="job"/></label><label>Lugar de trabajo<input required name="workplace"/></label><label>DNI frente y dorso en un PDF<input required type="file" accept="application/pdf" name="dniFile"/></label><label>Foto carnet en JPG<input required type="file" accept="image/jpeg" name="photo"/></label><label className="full">Crear contraseña<input required minLength={8} type="password" name="password" autoComplete="new-password"/></label><div className="full"><button className="btn dark">Ver campus de prueba</button><button type="button" className="textlink register-toggle" onClick={() => setMode('login')}>Volver al inicio de sesión demo</button></div></form></div>
         : <>
-          <div className="campus-welcome"><span className="eyebrow">Campus de demostración · Compra simulada</span><h1>Manipulación de Alimentos</h1><p>Avanzá módulo por módulo. Abrí cada sección para ver la clase y descargar el material.</p><div className="welcome-pills"><span>7 módulos</span><span>Material descargable</span><span>Evaluación online</span></div></div>
+          {emailNotice ? <div className="campus-notice" role="status">{emailNotice}</div> : null}
+          <div className="campus-welcome"><span className="eyebrow">{accountName ? 'Campus CM · Inscripción vinculada' : 'Campus de demostración · Compra simulada'}</span><h1>Manipulación de Alimentos</h1><p>Avanzá módulo por módulo. Abrí cada sección para ver la clase y descargar el material.</p><div className="welcome-pills"><span>7 módulos + evaluación + carnet</span><span>Material descargable</span><span>Evaluación online</span></div></div>
+          {accountName && enrollments.some(enrollment => !enrollment.profileComplete) ? <section className="profile-reminder"><div><b>Completá los datos de inscripción</b><p>Subí tu documentación para que podamos validar tus datos y gestionar el carnet cuando apruebes el examen.</p></div>{enrollments.filter(enrollment => !enrollment.profileComplete).map(enrollment => <Link className="btn light" href={`/inscripcion?inscripcion=${encodeURIComponent(enrollment.id)}`} key={enrollment.id}>Completar inscripción · {enrollment.courseName}</Link>)}</section> : null}
           <div className="campus-layout">
-            <aside className="campus-sidebar"><div className="sidebar-card"><span className="eyebrow">Tu capacitación</span><h2>Contenido del curso</h2><p>Elegí un módulo para comenzar. Tu avance es de demostración y no se guarda.</p><a className="manual-link" href={manualUrl} target="_blank" rel="noreferrer"><span className="manual-icon">PDF</span><span><b>Manual de estudio</b><small>ANMAT · última versión</small></span><span aria-hidden="true">↗</span></a><button className="textlink register-toggle" onClick={() => { setRegistered(false); setMode('login') }}>Cerrar sesión demo</button></div></aside>
+            <aside className="campus-sidebar"><div className="sidebar-card"><span className="eyebrow">Tu capacitación</span><h2>Contenido del curso</h2><p>Elegí un módulo para comenzar. El avance todavía no se guarda.</p><a className="manual-link" href={manualUrl} target="_blank" rel="noreferrer"><span className="manual-icon">PDF</span><span><b>Manual de estudio</b><small>ANMAT · última versión</small></span><span aria-hidden="true">↗</span></a><button className="textlink register-toggle" onClick={logout}>Cerrar sesión</button></div></aside>
             <div className="campus-content">
-              <div className="content-heading"><div><span className="eyebrow">Material de aprendizaje</span><h2>Recorré los módulos</h2></div><span className="content-count">{modules.length} clases</span></div>
+              <div className="content-heading"><div><span className="eyebrow">Material de aprendizaje</span><h2>Recorré los módulos</h2></div><span className="content-count">9 pasos</span></div>
               <div className="module-accordions">{modules.map((module, index) => <details className="module-accordion" id={`mod-${index}`} key={module.title} open={index === 0}><summary><span className="module-number">{String(index + 1).padStart(2, '0')}</span><span className="module-summary"><b>{module.title}</b><small>{module.description}</small></span><span className="module-toggle" aria-hidden="true">+</span></summary><div className="module-body"><p>{module.description}</p>{module.video && module.pdf ? <div className="resources"><a className="btn dark" href={module.video} target="_blank" rel="noreferrer"><span aria-hidden="true">▶</span> Ver video</a><a className="btn light" href={module.pdf} target="_blank" rel="noreferrer" download><span aria-hidden="true">↓</span> Descargar material</a></div> : <div className="pending-material">El video y el material de este módulo se agregarán próximamente.</div>}</div></details>)}</div>
-              <details className="module-accordion assessment-accordion" id="mod-7"><summary><span className="module-number assessment-number">08</span><span className="module-summary"><b>Evaluación final</b><small>Respondé las preguntas y revisá tu resultado al instante.</small></span><span className="module-toggle" aria-hidden="true">+</span></summary><div className="module-body"><p>Evaluación de muestra: 5 preguntas. En el curso se aprueba con 60% de respuestas correctas.</p><form onSubmit={grade}>{questions.map((item, index) => <fieldset className="question" key={item.q}><legend>{index + 1}. {item.q}</legend>{item.options.map((option, optionIndex) => <label className="option" key={option}><input required type="radio" name={`q${index}`} value={optionIndex}/>{option}</label>)}</fieldset>)}<button className="btn dark">Corregir evaluación</button></form>{score !== null ? <p role="status" className="score">Resultado: {score}/{questions.length} ({Math.round(score / questions.length * 100)}%). {score / questions.length >= .6 ? '¡Aprobaste esta evaluación de muestra!' : 'No alcanzaste el 60%. Podés volver a intentarlo.'}</p> : null}</div></details>
-              <section className="forum-card"><div className="forum-icon">?</div><div><span className="eyebrow">Acompañamiento</span><h2>Foro de consultas</h2><p>En el campus activo vas a poder dejar preguntas para Maira. La alerta de nuevas consultas se conectará al correo de administración.</p></div><textarea aria-label="Consulta de muestra" placeholder="Escribí tu consulta de prueba…" rows={3}/><button className="btn light" disabled>Enviar (demo)</button></section>
+              <details className="module-accordion assessment-accordion" id="mod-7"><summary><span className="module-number assessment-number">08</span><span className="module-summary"><b>Evaluación final</b><small>20 preguntas de Verdadero o Falso · se aprueba con 12 puntos.</small></span><span className="module-toggle" aria-hidden="true">+</span></summary><div className="module-body"><h3>CM NUTRICIÓN Y ALIMENTOS – Evaluación final de Manipulación Segura de Alimentos</h3><p><b>Total: 20 puntos</b> · 1 punto por respuesta correcta.</p><p><b>Modalidad e instrucciones de evaluación</b><br/>La evaluación se realizará bajo la modalidad de autocorrección y estará compuesta por una serie de preguntas con formato de Verdadero o Falso (V/F).</p><p><b>Instrucciones para responder</b></p><ul className="exam-instructions"><li>Leé atentamente cada afirmación antes de responder.</li><li>Seleccioná V (Verdadero) si considerás que la afirmación es correcta.</li><li>Seleccioná F (Falso) si considerás que la afirmación es incorrecta.</li><li>Marcá una sola opción por pregunta.</li><li>Revisá tus respuestas antes de finalizar y enviar la evaluación.</li></ul><p><b>Criterio de aprobación:</b> para aprobar deberás alcanzar al menos un 60 %: 12 puntos o más sobre 20.</p>{examPassed && !isDemo ? <p role="status" className="score">¡Evaluación aprobada! Resultado guardado: {score ?? enrollments.find(item => item.examPassedAt)?.examScore ?? 12}/20. Maira ya puede cargar tu carnet cuando estén validados tus datos.</p> : !isDemo && !enrollments.some(item => item.profileComplete) ? <p className="pending-material">Completá tus datos y adjuntá la documentación de inscripción para habilitar la evaluación.</p> : <form onSubmit={grade} className="exam-form">{questions.map((question, index) => <fieldset className="question" key={index}><legend>{index + 1}. {question} <small>1 punto</small></legend><label className="option"><input required type="radio" name={`q${index}`} value="V"/>V (Verdadero)</label><label className="option"><input required type="radio" name={`q${index}`} value="F"/>F (Falso)</label></fieldset>)}<button className="btn dark" disabled={examBusy}>{examBusy ? 'Corrigiendo…' : 'Finalizar y corregir evaluación'}</button></form>}{score !== null && !examPassed ? <p role="status" className="score">Resultado: {score}/20. {examMessage}</p> : examMessage && isDemo ? <p role="status" className="score">Resultado: {score}/20. {examMessage}</p> : null}{examMessage && !isDemo && score === null ? <p role="alert" className="exam-error">{examMessage}</p> : null}</div></details>
+              <details className="module-accordion carnet-accordion" id="mod-8"><summary><span className="module-number">09</span><span className="module-summary"><b>Descargá tu carnet</b><small>Disponible en tu campus cuando Maira cargue el enlace después de aprobar el examen.</small></span><span className="module-toggle" aria-hidden="true">+</span></summary><div className="module-body">{accountName && enrollments.some(enrollment => enrollment.carnetUrl) ? enrollments.filter(enrollment => enrollment.carnetUrl).map((enrollment, index) => <div className="carnet-download" key={`${enrollment.courseName}-${index}`}><p><b>{enrollment.courseName}</b></p><a className="btn dark" href={enrollment.carnetUrl!} target="_blank" rel="noreferrer">Descargar mi carnet ↗</a></div>) : accountName && enrollments.some(enrollment => enrollment.trackingStatus === 'exam_passed') ? <p className="pending-material">Tu examen figura como aprobado. El carnet aparecerá acá cuando Maira cargue el enlace de descarga.</p> : <p className="pending-material">Una vez aprobado el examen, Maira cargará tu carnet en este apartado y vas a poder descargarlo desde acá.</p>}</div></details>
+              <section className="forum-card"><div className="forum-icon">?</div><div><span className="eyebrow">Acompañamiento</span><h2>Foro de consultas</h2><p>El foro y las alertas de consulta todavía no están conectados.</p></div><textarea aria-label="Consulta de muestra" placeholder="Próximamente" rows={3} disabled/><button className="btn light" disabled>Próximamente</button></section>
             </div>
           </div>
-          <p className="demo-disclaimer">Recorrido de ejemplo · Avance no guardado · Ninguna transacción real</p>
+          {!accountName ? <p className="demo-disclaimer">Recorrido de ejemplo · Avance no guardado · Ninguna transacción real</p> : <p className="demo-disclaimer">Tu cuenta está activa · El avance del curso aún no se guarda</p>}
         </>}
     </main>
     <style jsx>{`

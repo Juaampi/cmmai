@@ -5,3 +5,8 @@
 
 @media(max-width:800px){.visual{width:min(100%,500px);height:auto;aspect-ratio:4/5;margin-inline:auto}.hero-photo{object-position:center 24%}.visual-card{padding:14px 16px}.visual-card b{font-size:18px}}
 @media(max-width:480px){.visual{height:auto;aspect-ratio:4/5;padding:14px}.visual-card{padding:12px 14px}.visual-card b{font-size:16px}.visual-card p{font-size:12px}}
+
+.campus-notice{padding:14px 17px;margin-bottom:18px;border-radius:10px;background:#fff2df;color:#6e4c1e;font-size:13px;line-height:1.5}.profile-reminder{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:20px 0 0;padding:17px 19px;background:#fff;border:1px solid #e4eae1;border-radius:13px}.profile-reminder p{margin:5px 0 0;color:#68776f;font-size:13px;line-height:1.5}.profile-reminder .btn{font-size:12px;padding:11px 14px}
+.admin-resend{margin-top:8px;padding:8px 11px;font-size:11px}
+
+.buy-form{display:grid;gap:9px;margin-top:18px}.buy-form label{font-size:12px;font-weight:700;color:#435c4d}.buy-form input{width:100%;min-width:0;border:1px solid #d7e1d6;border-radius:8px;padding:12px;font:inherit}.buy-form .btn{width:100%}.buy-form small{font-size:11px;line-height:1.5;color:#718078}.buy-error{color:#a33;font-size:12px}

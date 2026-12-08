@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { MetaPixel } from '@/components/meta-pixel'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -12,5 +14,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es-AR"><body>{children}</body></html>
+  return <html lang="es-AR"><body><Suspense fallback={null}><MetaPixel/></Suspense>{children}</body></html>
 }

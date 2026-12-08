@@ -21,9 +21,18 @@ export async function POST(request: Request) {
   if (!course || course.price <= 0) return NextResponse.json({ message: 'Esta capacitación no está disponible para la compra.' }, { status: 404 })
 
   const activationToken = randomBytes(32).toString('base64url')
+  const cookie = (name: string) => {
+    const value = request.headers.get('cookie')?.split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1)
+    if (!value) return null
+    try { return decodeURIComponent(value).slice(0, 500) } catch { return value.slice(0, 500) }
+  }
+  const forwardedFor = request.headers.get('x-nf-client-connection-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const enrollment = await getPrisma().enrollment.create({
     data: {
       email, courseId: course.id, courseName: course.name, amount: course.price, currency: course.currency,
+      metaFbp: cookie('_fbp'), metaFbc: cookie('_fbc'),
+      metaClientIpAddress: forwardedFor?.slice(0, 100) || null,
+      metaClientUserAgent: request.headers.get('user-agent')?.slice(0, 1000) || null,
       activationTokenHash: createHash('sha256').update(activationToken).digest('hex'),
       activationTokenExpiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     },

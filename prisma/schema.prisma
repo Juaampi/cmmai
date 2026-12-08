@@ -37,6 +37,12 @@ model Enrollment {
   trackingStatus    String   @default("awaiting_payment")
   credentialsEmailStatus String @default("not_sent")
   credentialsSentAt DateTime?
+  purchaseNoticeStatus String @default("pending")
+  purchaseNoticeAttemptedAt DateTime?
+  purchaseNoticeSentAt DateTime?
+  examNoticeStatus String @default("pending")
+  examNoticeAttemptedAt DateTime?
+  examNoticeSentAt DateTime?
   activationTokenHash String?
   activationTokenExpiresAt DateTime?
   activationTokenUsedAt DateTime?

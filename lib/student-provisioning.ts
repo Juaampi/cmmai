@@ -1,6 +1,7 @@
 import { getPrisma } from '@/lib/prisma'
 import { hashPassword, verifyPassword } from '@/lib/password'
 import { sendCampusCredentials, sendExistingAccountNotice } from '@/lib/email'
+import { notifyOwnerOfApprovedPurchase } from '@/lib/admin-notifications'
 
 export function initialCampusPassword(issuedAt: Date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -43,6 +44,10 @@ export async function provisionPaidEnrollment(enrollmentId: string) {
   await prisma.enrollment.update({
     where: { id: enrollment.id },
     data: { studentId: student.id, paidAt: enrollment.paidAt || issuedAt, trackingStatus: enrollment.trackingStatus === 'awaiting_payment' || enrollment.trackingStatus === 'checkout_error' || enrollment.trackingStatus === 'payment_failed' ? 'awaiting_registration' : enrollment.trackingStatus },
+  })
+
+  await notifyOwnerOfApprovedPurchase(enrollment.id).catch(error => {
+    console.error('[cm mail] owner purchase notice could not be processed', error)
   })
 
   const latest = await prisma.enrollment.findUnique({ where: { id: enrollment.id }, select: { credentialsEmailStatus: true } })

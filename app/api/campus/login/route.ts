@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     if (!student || !await verifyPassword(password, student.passwordHash)) return NextResponse.json({ message: 'Email o contraseña incorrectos.' }, { status: 401 })
     const enrollments = await getPrisma().enrollment.findMany({
       where: { studentId: student.id, paymentStatus: 'approved' },
-      select: { id: true, courseName: true, trackingStatus: true, carnetUrl: true, fullName: true, dniPdfName: true, photoJpgName: true, examScore: true, examSubmittedAt: true, examPassedAt: true },
+      select: { id: true, courseName: true, trackingStatus: true, carnetUrl: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, examScore: true, examSubmittedAt: true, examPassedAt: true },
       orderBy: { createdAt: 'desc' },
     })
     const response = NextResponse.json({
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
         courseName: enrollment.courseName,
         trackingStatus: enrollment.trackingStatus,
         carnetUrl: enrollment.trackingStatus === 'carnet_issued' ? enrollment.carnetUrl : null,
-        profileComplete: Boolean(enrollment.fullName && enrollment.dniPdfName && enrollment.photoJpgName),
+        profileComplete: Boolean(enrollment.fullName && enrollment.dni && enrollment.cuit && enrollment.phone && enrollment.address && enrollment.occupation && enrollment.workplace && enrollment.dniPdfName && enrollment.photoJpgName),
         examScore: enrollment.examScore,
         examSubmittedAt: enrollment.examSubmittedAt,
         examPassedAt: enrollment.examPassedAt,

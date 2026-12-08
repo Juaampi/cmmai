@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { hasAdminSession } from '@/lib/admin-auth'
 import { getPrisma } from '@/lib/prisma'
 import { provisionPaidEnrollment } from '@/lib/student-provisioning'
+import { notifyOwnerOfApprovedPurchase, notifyOwnerOfExamApproval } from '@/lib/admin-notifications'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ export async function GET() {
   try {
     const enrollments = await getPrisma().enrollment.findMany({
       orderBy: { createdAt: 'desc' }, take: 500,
-      select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
+      select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, purchaseNoticeStatus: true, purchaseNoticeSentAt: true, examNoticeStatus: true, examNoticeSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
     })
     return NextResponse.json({ enrollments })
   } catch (error) {
@@ -26,17 +27,30 @@ export async function PATCH(request: Request) {
   const trackingStatus = typeof body?.trackingStatus === 'string' ? body.trackingStatus : ''
   const carnetUrlInput = typeof body?.carnetUrl === 'string' ? body.carnetUrl.trim() : undefined
   const resendCredentials = body?.resendCredentials === true
+  const retryNotice = body?.retryNotice === 'purchase' || body?.retryNotice === 'exam' ? body.retryNotice : ''
   const allowed = ['awaiting_payment', 'checkout_error', 'payment_failed', 'awaiting_registration', 'registered', 'contacted', 'course_started', 'exam_passed', 'carnet_issued', 'cancelled']
-  if (!id || (!resendCredentials && carnetUrlInput === undefined && !allowed.includes(trackingStatus))) return NextResponse.json({ message: 'Estado o inscripción inválidos.' }, { status: 400 })
+  if (!id || (!resendCredentials && !retryNotice && carnetUrlInput === undefined && !allowed.includes(trackingStatus))) return NextResponse.json({ message: 'Estado o inscripción inválidos.' }, { status: 400 })
   try {
     const prisma = getPrisma()
+    if (retryNotice) {
+      const currentEnrollment = await prisma.enrollment.findUnique({ where: { id }, select: { paymentStatus: true, examPassedAt: true } })
+      if (!currentEnrollment || currentEnrollment.paymentStatus !== 'approved') return NextResponse.json({ message: 'Solo se pueden enviar avisos para una compra aprobada.' }, { status: 409 })
+      if (retryNotice === 'exam' && !currentEnrollment.examPassedAt) return NextResponse.json({ message: 'El alumno todavía no aprobó el examen.' }, { status: 409 })
+      if (retryNotice === 'purchase') await notifyOwnerOfApprovedPurchase(id)
+      else await notifyOwnerOfExamApproval(id)
+      const enrollment = await prisma.enrollment.findUnique({
+        where: { id },
+        select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, purchaseNoticeStatus: true, purchaseNoticeSentAt: true, examNoticeStatus: true, examNoticeSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
+      })
+      return NextResponse.json({ enrollment })
+    }
     if (resendCredentials) {
       const currentEnrollment = await prisma.enrollment.findUnique({ where: { id }, select: { paymentStatus: true } })
       if (!currentEnrollment || currentEnrollment.paymentStatus !== 'approved') return NextResponse.json({ message: 'Solo se pueden enviar credenciales para una compra aprobada.' }, { status: 409 })
       const result = await provisionPaidEnrollment(id)
       const enrollment = await prisma.enrollment.findUnique({
         where: { id },
-        select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
+        select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, purchaseNoticeStatus: true, purchaseNoticeSentAt: true, examNoticeStatus: true, examNoticeSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
       })
       return NextResponse.json({ enrollment, emailSent: result.emailSent })
     }
@@ -74,7 +88,7 @@ export async function PATCH(request: Request) {
     }
     const enrollment = await prisma.enrollment.update({
       where: { id }, data,
-      select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
+      select: { id: true, email: true, courseName: true, amount: true, currency: true, paymentStatus: true, trackingStatus: true, credentialsEmailStatus: true, credentialsSentAt: true, purchaseNoticeStatus: true, purchaseNoticeSentAt: true, examNoticeStatus: true, examNoticeSentAt: true, examScore: true, examSubmittedAt: true, examPassedAt: true, carnetUrl: true, paymentId: true, fullName: true, dni: true, cuit: true, phone: true, address: true, occupation: true, workplace: true, dniPdfName: true, photoJpgName: true, paidAt: true, createdAt: true },
     })
     return NextResponse.json({ enrollment })
   } catch (error) {

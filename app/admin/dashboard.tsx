@@ -29,6 +29,7 @@ export function AdminDashboard() {
   const [testEmail, setTestEmail] = useState('juanp.garcia1993@gmail.com')
   const [testEmailBusy, setTestEmailBusy] = useState(false)
   const [testEmailMessage, setTestEmailMessage] = useState('')
+  const [credentialsBusyId, setCredentialsBusyId] = useState<string | null>(null)
 
   async function load() {
     const response = await fetch('/api/admin/enrollments', { cache: 'no-store' })
@@ -61,12 +62,19 @@ export function AdminDashboard() {
   }
 
   async function resendCredentials(id: string) {
+    setCredentialsBusyId(id)
     setError('')
-    const response = await fetch('/api/admin/enrollments', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, resendCredentials: true }) })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) { setError(data.message || 'No se pudieron enviar las credenciales.'); return }
-    setRows(current => current.map(row => row.id === id ? data.enrollment : row))
-    if (!data.emailSent) setError('El correo no se pudo enviar. Revisá la configuración SMTP en Netlify.')
+    try {
+      const response = await fetch('/api/admin/enrollments', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, resendCredentials: true }) })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) { setError(data.message || 'No se pudieron enviar las credenciales.'); return }
+      setRows(current => current.map(row => row.id === id ? data.enrollment : row))
+      if (!data.emailSent) setError('No se pudo enviar el acceso a ' + (data.enrollment?.email || 'este alumno') + '. Revisá SMTP en Netlify y luego volvé a intentar.')
+    } catch {
+      setError('No hubo conexión al intentar enviar las credenciales.')
+    } finally {
+      setCredentialsBusyId(null)
+    }
   }
 
   async function retryNotice(id: string, retryNotice: 'purchase' | 'exam') {
@@ -106,7 +114,7 @@ export function AdminDashboard() {
     {error ? <p className="admin-error" role="alert">{error}</p> : null}
     {loading ? <p>Cargando inscripciones…</p> : rows.length === 0 ? <div className="admin-empty">Todavía no hay compras. Cuando una persona ingrese su email y comience el pago, su inscripción aparecerá acá.</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Alumno / contacto</th><th>Curso</th><th>Pago</th><th>Seguimiento</th><th>Inscripción</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}>
       <td><b>{row.fullName || 'Inscripción sin completar'}</b><a href={`mailto:${row.email}`}>{row.email}</a>{row.phone ? <a href={`tel:${row.phone}`}>{row.phone}</a> : null}{row.dni ? <small>DNI {row.dni}{row.cuit ? ` · CUIT/CUIL ${row.cuit}` : ''}</small> : null}{row.address ? <small>{row.address}</small> : null}{row.occupation || row.workplace ? <small>{[row.occupation, row.workplace].filter(Boolean).join(' · ')}</small> : null}{row.dniPdfName ? <a href={`/api/admin/enrollments/${row.id}/documents/dni`}>Descargar DNI PDF</a> : null}{row.photoJpgName ? <a href={`/api/admin/enrollments/${row.id}/documents/photo`}>Descargar foto JPG</a> : null}</td>
-      <td>{row.courseName}</td><td><b>{new Intl.NumberFormat('es-AR', { style: 'currency', currency: row.currency, maximumFractionDigits: 0 }).format(row.amount)}</b><small className={`payment-pill ${row.paymentStatus === 'approved' ? 'is-paid' : ''}`}>{row.paymentStatus === 'approved' ? 'Aprobado' : row.paymentStatus}</small>{row.paymentId ? <small>MP #{row.paymentId}</small> : null}<small>Credenciales alumno: {row.credentialsEmailStatus === 'sent' ? 'enviadas' : row.credentialsEmailStatus === 'not_configured' ? 'falta configurar SMTP' : row.credentialsEmailStatus === 'failed' ? 'error al enviar' : 'pendientes'}</small>{row.credentialsSentAt ? <small>{new Date(row.credentialsSentAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</small> : null}{row.paymentStatus === 'approved' && row.credentialsEmailStatus !== 'sent' ? <button className="btn light admin-resend" onClick={() => resendCredentials(row.id)}>Reintentar credenciales</button> : null}<small>Aviso de compra a Maira: {row.purchaseNoticeStatus === 'sent' ? 'enviado' : row.purchaseNoticeStatus === 'failed' ? 'falló' : row.purchaseNoticeStatus === 'sending' ? 'enviando' : 'pendiente'}</small>{row.paymentStatus === 'approved' && row.purchaseNoticeStatus !== 'sent' ? <button className="btn light admin-resend" onClick={() => retryNotice(row.id, 'purchase')}>Enviar aviso de compra</button> : null}</td>
+      <td>{row.courseName}</td><td><b>{new Intl.NumberFormat('es-AR', { style: 'currency', currency: row.currency, maximumFractionDigits: 0 }).format(row.amount)}</b><small className={`payment-pill ${row.paymentStatus === 'approved' ? 'is-paid' : ''}`}>{row.paymentStatus === 'approved' ? 'Aprobado' : row.paymentStatus}</small>{row.paymentId ? <small>MP #{row.paymentId}</small> : null}<small>Credenciales alumno: {row.credentialsEmailStatus === 'sent' ? 'enviadas' : row.credentialsEmailStatus === 'not_configured' ? 'falta configurar SMTP' : row.credentialsEmailStatus === 'failed' ? 'error al enviar' : 'pendientes'}</small>{row.credentialsSentAt ? <small>{new Date(row.credentialsSentAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</small> : null}{row.paymentStatus === 'approved' && row.credentialsEmailStatus !== 'sent' ? <button type="button" className="btn light admin-resend" disabled={credentialsBusyId === row.id} onClick={() => resendCredentials(row.id)}>{credentialsBusyId === row.id ? 'Enviando…' : 'Enviar manualmente'}</button> : null}<small>Aviso de compra a Maira: {row.purchaseNoticeStatus === 'sent' ? 'enviado' : row.purchaseNoticeStatus === 'failed' ? 'falló' : row.purchaseNoticeStatus === 'sending' ? 'enviando' : 'pendiente'}</small>{row.paymentStatus === 'approved' && row.purchaseNoticeStatus !== 'sent' ? <button className="btn light admin-resend" onClick={() => retryNotice(row.id, 'purchase')}>Enviar aviso de compra</button> : null}</td>
       <td><select aria-label={`Seguimiento de ${row.email}`} value={row.trackingStatus} onChange={event => changeStatus(row.id, event.target.value)}>{Object.entries(trackingLabels).map(([value, label]) => <option key={value} value={value} disabled={value === 'exam_passed' || value === 'carnet_issued' && (!row.carnetUrl || !row.examPassedAt)}>{label}</option>)}</select>{row.examScore !== null ? <small>Evaluación: {row.examScore}/20 · {row.examPassedAt ? 'aprobada' : 'no aprobada'}</small> : null}{row.examPassedAt ? <><small>Aviso de aprobación a Maira: {row.examNoticeStatus === 'sent' ? 'enviado' : row.examNoticeStatus === 'failed' ? 'falló' : row.examNoticeStatus === 'sending' ? 'enviando' : 'pendiente'}</small>{row.examNoticeStatus !== 'sent' ? <button className="btn light admin-resend" onClick={() => retryNotice(row.id, 'exam')}>Enviar aviso de examen</button> : null}</> : null}{row.paymentStatus === 'approved' && row.examPassedAt ? <div className="admin-carnet-link"><label>Enlace del carnet (Google Drive/Docs)<input type="url" value={row.carnetUrl || ''} onChange={event => editCarnetUrl(row.id, event.target.value)} placeholder="https://drive.google.com/..."/></label><button className="btn light" onClick={() => saveCarnetUrl(row)}>Guardar enlace</button><small>Al guardarlo, se habilita en el campus. Verificá que el enlace permita el acceso al alumno.</small></div> : null}</td>
       <td><small>{new Date(row.createdAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</small>{row.paidAt ? <small>Pago: {new Date(row.paidAt).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</small> : null}</td>
     </tr>)}</tbody></table></div>}
